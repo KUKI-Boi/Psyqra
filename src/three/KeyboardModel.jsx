@@ -27,31 +27,31 @@ export default function KeyboardModel({
         args={[KEYBOARD_WIDTH, BASE_HEIGHT, KEYBOARD_DEPTH]}
         radius={0.12}
         smoothness={6}
-        position={[0, BASE_HEIGHT / 2, 0]}
+        position={[0, BASE_HEIGHT / 2, KEYBOARD_DEPTH / 2]}
       >
         <meshStandardMaterial
-          color="#080C10"
-          roughness={0.2}
-          metalness={0.9}
-          envMapIntensity={1.2}
+          color="#0c0e18"
+          roughness={0.15}
+          metalness={0.95}
+          envMapIntensity={1.5}
         />
       </RoundedBox>
 
       {/* === Underglow strip — thin emissive plane at the base === */}
-      <mesh position={[0, 0.02, 0]}>
+      <mesh position={[0, 0.02, KEYBOARD_DEPTH / 2]}>
         <boxGeometry args={[KEYBOARD_WIDTH - 0.4, 0.01, KEYBOARD_DEPTH - 0.4]} />
         <meshStandardMaterial
           color={accentColor}
           emissive={accentColor}
-          emissiveIntensity={0.4}
+          emissiveIntensity={0.2}
           transparent
-          opacity={0.6}
+          opacity={0.3}
         />
       </mesh>
 
       {/* === Underglow point light === */}
       <pointLight
-        position={[0, -0.3, 0]}
+        position={[0, -0.3, KEYBOARD_DEPTH / 2]}
         intensity={0.6}
         color={accentColor}
         distance={8}

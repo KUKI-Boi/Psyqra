@@ -114,7 +114,7 @@ export function calculateKeyPositions() {
 
   KEY_ROWS.forEach((row, rowIndex) => {
     let xOffset = 0
-    const zOffset = -(rowIndex * (KEY_UNIT + KEY_GAP))
+    const zOffset = (rowIndex * (KEY_UNIT + KEY_GAP))
 
     row.forEach((key) => {
       const keyWidth = key.width * KEY_UNIT + (key.width - 1) * KEY_GAP
