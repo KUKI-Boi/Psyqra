@@ -1,9 +1,9 @@
 export const RANKS = [
-  { name: 'INIT',    elo: 0,    accentColor: '#4F8EF7' },
-  { name: 'SYNC',    elo: 200,  accentColor: '#6BA3F9' },
+  { name: 'INIT',    elo: 0,    accentColor: '#7C6EF7' },
+  { name: 'SYNC',    elo: 200,  accentColor: '#9D8EF9' },
   { name: 'FLOW',    elo: 400,  accentColor: '#A78BFA' },
   { name: 'PULSE',   elo: 600,  accentColor: '#C084FC' },
-  { name: 'SURGE',   elo: 800,  accentColor: '#F472B6' },
+  { name: 'SURGE',   elo: 800,  accentColor: '#E879F9' },
   { name: 'APEX',    elo: 1000, accentColor: '#FB923C' },
   { name: 'PHANTOM', elo: 1200, accentColor: '#FFFFFF' },
 ]

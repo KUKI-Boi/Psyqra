@@ -5,8 +5,9 @@
   --color-void: #080A0F;
   --color-surface: #0F1117;
   --color-border: #1C2030;
-  --color-accent: #4F8EF7;
+  --color-accent: #7C6EF7;
   --color-accent-warm: #A78BFA;
+  --color-underglow: #00D4FF;
   --color-text-primary: #E8EAF0;
   --color-text-muted: #4A5068;
 
@@ -45,11 +46,11 @@
   --radius-full: 9999px;
 
   /* Rank accent colors */
-  --rank-init: #4F8EF7;
-  --rank-sync: #6BA3F9;
+  --rank-init: #7C6EF7;
+  --rank-sync: #9D8EF9;
   --rank-flow: #A78BFA;
   --rank-pulse: #C084FC;
-  --rank-surge: #F472B6;
+  --rank-surge: #E879F9;
   --rank-apex: #FB923C;
   --rank-phantom: #FFFFFF;
 

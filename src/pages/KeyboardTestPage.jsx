@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import KeyboardScene from '../three/KeyboardScene'
 import usePerformanceTier from '../three/usePerformanceTier'
 import { PERFORMANCE_TIERS } from '../lib/constants'
@@ -7,20 +7,27 @@ import Button from '../components/Button'
 export default function KeyboardTestPage() {
   const { tier, isDetecting, setManualTier, resetTier } = usePerformanceTier()
   const [showControls, setShowControls] = useState(true)
-  const [pressedKeys, setPressedKeys] = useState(new Set())
+  const pressedKeysRef = useRef(new Set())
+  const forceUpdateRef = useRef(0)
+  const [footerText, setFooterText] = useState('NO KEYS PRESSED')
+  const [idleMotion, setIdleMotion] = useState(true)
 
   // Track real keyboard input
   useEffect(() => {
     const handleKeyDown = (e) => {
       e.preventDefault()
-      setPressedKeys(prev => new Set([...prev, e.code]))
+      pressedKeysRef.current.add(e.code)
+      forceUpdateRef.current++
+      setFooterText(pressedKeysRef.current.size > 0
+        ? `ACTIVE: ${[...pressedKeysRef.current].join(' + ')}`
+        : 'NO KEYS PRESSED')
     }
     const handleKeyUp = (e) => {
-      setPressedKeys(prev => {
-        const next = new Set(prev)
-        next.delete(e.code)
-        return next
-      })
+      pressedKeysRef.current.delete(e.code)
+      forceUpdateRef.current++
+      setFooterText(pressedKeysRef.current.size > 0
+        ? `ACTIVE: ${[...pressedKeysRef.current].join(' + ')}`
+        : 'NO KEYS PRESSED')
     }
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
@@ -49,7 +56,7 @@ export default function KeyboardTestPage() {
   }
 
   const tierColor = {
-    [PERFORMANCE_TIERS.HIGH]: '#4F8EF7',
+    [PERFORMANCE_TIERS.HIGH]: '#7C6EF7',
     [PERFORMANCE_TIERS.LOW]:  '#A78BFA',
     [PERFORMANCE_TIERS.CSS]:  '#4A5068',
   }
@@ -124,6 +131,15 @@ export default function KeyboardTestPage() {
           >
             {showControls ? 'Lock Camera' : 'Free Camera'}
           </Button>
+
+          {/* Idle motion toggle */}
+          <Button
+            variant={idleMotion ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() => setIdleMotion(v => !v)}
+          >
+            {idleMotion ? 'Idle ON' : 'Idle OFF'}
+          </Button>
         </div>
       </div>
 
@@ -145,8 +161,9 @@ export default function KeyboardTestPage() {
         ) : (
           <KeyboardScene
             tier={tier}
-            pressedKeys={pressedKeys}
+            pressedKeys={pressedKeysRef.current}
             showControls={showControls}
+            idleMotion={idleMotion}
             style={{ height: '100%' }}
           />
         )}
@@ -175,9 +192,7 @@ export default function KeyboardTestPage() {
           color: 'var(--color-accent)',
           letterSpacing: '0.1em'
         }}>
-          {pressedKeys.size > 0
-            ? `ACTIVE: ${[...pressedKeys].join(' + ')}`
-            : 'NO KEYS PRESSED'}
+          {footerText}
         </p>
       </div>
     </div>

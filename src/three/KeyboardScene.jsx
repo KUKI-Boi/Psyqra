@@ -23,7 +23,7 @@ function SceneLights({ tier }) {
       {/* Hemisphere — sky/ground soft wrap */}
       <hemisphereLight
         skyColor="#E8EAF0"
-        groundColor="#4F8EF7"
+        groundColor="#7C6EF7"
         intensity={1.0}
       />
 
@@ -42,7 +42,7 @@ function SceneLights({ tier }) {
       <pointLight
         position={[0, -1, -6]}
         intensity={0.4}
-        color="#4F8EF7"
+        color="#7C6EF7"
       />
 
       {/* Warm accent — from the right */}
@@ -66,9 +66,11 @@ function CameraController() {
 export default function KeyboardScene({
   tier = PERFORMANCE_TIERS.HIGH,
   pressedKeys = new Set(),
-  accentColor = '#4F8EF7',
+  accentColor = '#7C6EF7',
+  underglowColor = '#00D4FF',
   glowMap = {},
   showControls = false,
+  idleMotion = true,
   style = {}
 }) {
   const dpr = tier === PERFORMANCE_TIERS.HIGH ? [1, 2] : [1, 1]
@@ -108,7 +110,9 @@ export default function KeyboardScene({
           <KeyboardModel
             pressedKeys={pressedKeys}
             accentColor={accentColor}
+            underglowColor={underglowColor}
             glowMap={glowMap}
+            idleMotion={idleMotion}
           />
           {showControls && (
             <OrbitControls

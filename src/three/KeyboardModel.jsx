@@ -1,4 +1,5 @@
 import { useRef, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import KeyMesh from './KeyMesh'
 import {
@@ -11,16 +12,39 @@ import {
 
 export default function KeyboardModel({
   pressedKeys = new Set(),
-  accentColor = '#4F8EF7',
+  accentColor = '#7C6EF7',
+  underglowColor = '#00D4FF',
   glowMap = {},
+  idleMotion = true,
 }) {
-  const baseRef = useRef()
+  const groupRef = useRef()
+  const underglowLightRef = useRef()
 
   // Flatten all keys once — stable across re-renders
   const allKeys = useMemo(() => KEY_ROWS.flat(), [])
 
+  // Single useFrame for all three idle animation layers
+  useFrame(({ clock }) => {
+    if (!idleMotion) return
+
+    const t = clock.elapsedTime
+
+    // Layer 1 — Keyboard body float (sine wave, ~4s cycle)
+    if (groupRef.current) {
+      groupRef.current.position.y = Math.sin(t * 0.5) * 0.04
+
+      // Layer 2 — Subtle X-axis tilt (different frequency — won't sync with float)
+      groupRef.current.rotation.x = Math.sin(t * 0.3) * 0.008
+    }
+
+    // Layer 3 — Underglow intensity pulse (breathes with the float)
+    if (underglowLightRef.current) {
+      underglowLightRef.current.intensity = Math.sin(t * 0.5) * 0.15 + 0.55
+    }
+  })
+
   return (
-    <group ref={baseRef}>
+    <group ref={groupRef}>
 
       {/* === Base plate === */}
       <RoundedBox
@@ -41,19 +65,20 @@ export default function KeyboardModel({
       <mesh position={[0, 0.02, KEYBOARD_DEPTH / 2]}>
         <boxGeometry args={[KEYBOARD_WIDTH - 0.4, 0.01, KEYBOARD_DEPTH - 0.4]} />
         <meshStandardMaterial
-          color={accentColor}
-          emissive={accentColor}
-          emissiveIntensity={0.2}
+          color={underglowColor}
+          emissive={underglowColor}
+          emissiveIntensity={0.25}
           transparent
           opacity={0.3}
         />
       </mesh>
 
-      {/* === Underglow point light === */}
+      {/* === Underglow point light — ref'd for idle intensity pulsing === */}
       <pointLight
+        ref={underglowLightRef}
         position={[0, -0.3, KEYBOARD_DEPTH / 2]}
-        intensity={0.6}
-        color={accentColor}
+        intensity={0.55}
+        color={underglowColor}
         distance={8}
         decay={2}
       />
@@ -63,9 +88,6 @@ export default function KeyboardModel({
         const pos = KEY_POSITIONS[key.id]
         if (!pos) return null
 
-        const isPressed = pressedKeys.has(key.id)
-        const glowIntensity = isPressed ? 1 : (glowMap[key.id] ?? 0)
-
         return (
           <KeyMesh
             key={key.id}
@@ -74,9 +96,9 @@ export default function KeyboardModel({
             width={pos.width}
             height={pos.height}
             depth={pos.depth}
-            isPressed={isPressed}
-            glowIntensity={glowIntensity}
+            pressedKeys={pressedKeys}
             accentColor={accentColor}
+            label={key.label}
           />
         )
       })}
