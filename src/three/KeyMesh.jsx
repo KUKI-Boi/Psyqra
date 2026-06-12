@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -29,7 +29,8 @@ export default function KeyMesh({
   pressedKeys = new Set(),
   glowMap = 0,
   accentColor = '#7C6EF7',
-  label = ''
+  label = '',
+  registerKeyRef = null,   // boot sequence registration callback
 }) {
   const groupRef    = useRef()
   const lightRef    = useRef()
@@ -52,6 +53,30 @@ export default function KeyMesh({
     : isModifier
       ? COLORS.modifierKey
       : COLORS.keycapBase
+
+  // Stable Color objects — created once, reused in useFrame (no per-frame allocations)
+  const accentColorObj = useMemo(() => new THREE.Color(accentColor), [accentColor])
+  const whiteColorObj  = useMemo(() => new THREE.Color(1, 1, 1), [])
+  const blendColorObj  = useMemo(() => new THREE.Color(), [])  // scratch for lerp
+
+  // Kill all GSAP tweens targeting this key's objects on unmount
+  useEffect(() => {
+    return () => {
+      if (groupRef.current) gsap.killTweensOf(groupRef.current.position)
+      gsap.killTweensOf(glowVal)
+    }
+  }, [])
+
+  // Register this key's refs with the boot sequence orchestrator
+  useEffect(() => {
+    if (typeof registerKeyRef === 'function') {
+      registerKeyRef(keyId, {
+        groupRef,
+        keycapRef,
+        position,   // stable world position for sort order
+      })
+    }
+  }, [keyId, registerKeyRef]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Dynamically generate texture to display letters offline without remote fonts
   const labelTexture = useMemo(() => {
@@ -78,7 +103,12 @@ export default function KeyMesh({
       fontSize = 60
     }
 
+    // Subtle glow behind text for depth
+    ctx.shadowColor = 'rgba(255,255,255,0.6)'
+    ctx.shadowBlur = 20
+
     ctx.font = `bold ${fontSize}px "JetBrains Mono", "Segoe UI", Arial, sans-serif`
+    // Pure white text — always readable regardless of key color
     ctx.fillStyle = '#FFFFFF'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -148,10 +178,12 @@ export default function KeyMesh({
       lightRef.current.intensity = g * 0.8
     }
     if (textMaterialRef.current) {
-      const baseColor = new THREE.Color(accentColor)
-      const targetColor = new THREE.Color('#FFFFFF')
+      // Idle: pure white. Pressed peak: slight accent tint + brightness bloom.
+      // No new allocations — mutate blendColorObj in place.
       const t = Math.max(0, Math.min(1, (g - 0.25) / 0.75))
-      textMaterialRef.current.color.copy(baseColor).lerp(targetColor, t).multiplyScalar(Math.max(g, 0.6))
+      const brightness = Math.min(1.0 + (g - 0.25) * 0.67, 1.5)
+      blendColorObj.copy(whiteColorObj).lerp(accentColorObj, t * 0.3).multiplyScalar(brightness)
+      textMaterialRef.current.color.copy(blendColorObj)
     }
   })
 
@@ -202,16 +234,18 @@ export default function KeyMesh({
 
       {/* Key letter/label text using CanvasTexture */}
       {label && labelTexture && (
-        <mesh position={[0, height * 0.45 + 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[width * 0.85, depth * 0.85]} />
+        <mesh position={[0, height * 0.45 + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[width * 0.82, depth * 0.82]} />
           <meshBasicMaterial
             ref={textMaterialRef}
             transparent
             map={labelTexture}
+            color="#FFFFFF"
             depthWrite={false}
+            side={2}
             polygonOffset
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-1}
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
           />
         </mesh>
       )}
