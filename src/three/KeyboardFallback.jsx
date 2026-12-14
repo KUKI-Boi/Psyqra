@@ -54,7 +54,7 @@ if (typeof document !== 'undefined' && !document.getElementById(STYLE_ID)) {
 }
 
 // ── Individual Key ─────────────────────────────────────────────
-function FlatKey({ keyId, label, width, isPressed }) {
+function FlatKey({ keyId, label, width, onPress, isPressed }) {
   const keyWidth = width * BASE_UNIT + (width - 1) * KEY_GAP
 
   const baseStyle = {
@@ -95,14 +95,14 @@ function FlatKey({ keyId, label, width, isPressed }) {
   } : {}
 
   return (
-    <div style={{ ...baseStyle, ...pressedStyle }}>
+    <div onPointerDown={e=>onPress?.(keyId,e.pointerId)} style={{ ...baseStyle, ...pressedStyle }}>
       {label}
     </div>
   )
 }
 
 // ── Main Component ─────────────────────────────────────────────
-export default function KeyboardFallback({ pressedKeys = new Set() }) {
+export default function KeyboardFallback({ onPress, pressedKeys = new Set() }) {
   // Memoize so we don't re-calculate layout on every render
   const rows = useMemo(() => KEY_ROWS, [])
 
@@ -158,7 +158,7 @@ export default function KeyboardFallback({ pressedKeys = new Set() }) {
               }}
             >
               {row.map((key) => (
-                <FlatKey
+                <FlatKey onPress={onPress}
                   key={key.id}
                   keyId={key.id}
                   label={key.label}

@@ -1,0 +1,6 @@
+.pixel-swap { position:relative; isolation:isolate; }
+.pixel-page { background:var(--color-void); min-height:100svh; }
+.pixel-page.outgoing { position:fixed; inset:0; overflow:hidden; pointer-events:none; }
+.pixel-page.revealing { position:relative; z-index:1; }
+.pixel-page.parked { position:fixed; inset:0; transform:translateX(-200%); visibility:hidden; pointer-events:none; overflow:hidden; }
+.pixel-page.parked * { animation-play-state:paused !important; }

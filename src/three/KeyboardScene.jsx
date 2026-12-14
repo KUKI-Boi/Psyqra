@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, useCallback, useState } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, Environment } from '@react-three/drei'
+import { frameHomeKeyboard } from './homeCamera'
+import { Suspense, useLayoutEffect, useRef, useCallback, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
 import { PERFORMANCE_TIERS } from '../lib/constants'
 import KeyboardModel from './KeyboardModel'
 import KeyboardFallback from './KeyboardFallback'
@@ -59,18 +60,85 @@ function SceneLights({ tier, ambientLightRef }) {
   )
 }
 
-// CameraController — sets lookAt once on mount (skipped during boot)
-function CameraController({ cameraPosition, bootMode }) {
-  const { camera } = useThree()
-  useEffect(() => {
-    // During boot, camera is GSAP-driven — don't override
-    if (bootMode) return
-    camera.lookAt(0, 0.25, 3)
-  }, [camera, cameraPosition, bootMode])
+// Publish readiness after the assembled scene has had a frame to draw.
+function FrameReady({onReady}){
+  const frames = useRef(0)
+  useFrame(({gl})=>{
+    if (++frames.current === 2) {
+      gl.domElement.dataset.frameReady = 'true'
+      onReady?.()
+    }
+  })
   return null
 }
 
-export default function KeyboardScene({
+// CameraController — sets lookAt once on mount (skipped during boot)
+function CameraController({ cameraPosition, bootMode, homeView, showcaseGlide }) {
+  const { camera, size } = useThree()
+  const showcasePose = useRef(null)
+  useFrame(({ camera, size }) => {
+    if (bootMode || !showcaseGlide) return
+    const glide = showcaseGlide.current
+    const angle = !glide || glide.playState === 'finished' ? 1 : glide.effect.getComputedTiming().progress ?? 0
+    if (angle === showcasePose.current) return
+    showcasePose.current = angle
+    frameHomeKeyboard(camera, size, 1, angle)
+  })
+  useLayoutEffect(() => {
+    // During boot, camera is GSAP-driven — don't override
+    if (bootMode) return
+    if (homeView) return frameHomeKeyboard(camera, size, 1, showcasePose.current ?? 0)
+    camera.position.set(...cameraPosition)
+    camera.lookAt(0, 0.25, 3)
+    const distance = Math.hypot(cameraPosition[0],cameraPosition[1]-.25,cameraPosition[2]-3)
+    camera.zoom = Math.min(distance/8.6, (distance-2.4)*size.width/size.height/16.5)
+    camera.updateProjectionMatrix()
+  }, [camera, cameraPosition, bootMode, size, homeView])
+  return null
+}
+
+export default function KeyboardScene(props) {
+  const [lost, setLost] = useState(false)
+  const [recovering, setRecovering] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const host = useRef(null)
+  useLayoutEffect(() => {
+    const element = host.current
+    function handleLoss(event) {
+      event.preventDefault()
+      setLost(true)
+      setRecovering(true)
+      if (props.bootMode) props.onBootComplete?.()
+    }
+    element.addEventListener('webglcontextlost', handleLoss, true)
+    element.addEventListener('webglcontextcreationerror', handleLoss, true)
+    return () => {
+      element.removeEventListener('webglcontextlost', handleLoss, true)
+      element.removeEventListener('webglcontextcreationerror', handleLoss, true)
+    }
+  }, [props.bootMode, props.onBootComplete])
+
+  useLayoutEffect(() => {
+    if (!lost || props.paused || attempt >= 2) return
+    const retry = setTimeout(() => {
+      setAttempt(value => value + 1)
+      setLost(false)
+    }, 800 * (attempt + 1))
+    return () => clearTimeout(retry)
+  }, [lost, props.paused, attempt])
+
+  return <div ref={host} style={{display:'contents'}}>
+    {!lost && <KeyboardRenderer key={attempt} {...props}
+      onFrameReady={recovering ? ()=>setRecovering(false) : undefined}/>}
+    {recovering && <div style={{position:'absolute',inset:0,display:'grid',placeItems:'center',
+      transform:'scale(min(1, calc(92vw / 640px)))'}}>
+      <KeyboardRenderer {...props} tier={PERFORMANCE_TIERS.CSS}/>
+    </div>}
+  </div>
+}
+
+function KeyboardRenderer({
+  onFrameReady,
   // Tier drives renderer selection
   tier            = PERFORMANCE_TIERS.HIGH,
   // Accept either a ref object {current: Set} OR a bare Set for backwards compatibility
@@ -79,11 +147,14 @@ export default function KeyboardScene({
   // Visual config
   accentColor     = '#7C6EF7',
   underglowColor  = '#00D4FF',
-  glowMap         = {},
+  onPress,
   idleMotion      = true,
   showEnvironment = true,
   // Boot sequence
   bootMode        = false,
+  homeView        = false,
+  showcaseGlide   = null,
+  paused          = false,
   onBootComplete  = null,
   onBootProgress  = null,
   onBootReady     = null,
@@ -133,8 +204,9 @@ export default function KeyboardScene({
 
   // Assemble all refs into the bootRefs object for BootAssemblySequence
   function assembleBootRefs() {
-    const { groupRef, underglowLightRef, underglowMeshRef } = modelRefsStore.current
+    const { layers, groupRef, underglowLightRef, underglowMeshRef } = modelRefsStore.current
     setBootRefs({
+      layers,
       groupRef,
       underglowLightRef,
       underglowMeshRef,
@@ -144,7 +216,33 @@ export default function KeyboardScene({
     })
   }
 
-  const dpr = tier === PERFORMANCE_TIERS.HIGH ? [1, 2] : [1, 1]
+  const viewportRef = useRef(null)
+  const [dpr, setDpr] = useState(() => window.devicePixelRatio || 1)
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const visual = window.visualViewport
+    let resolutionQuery
+    function updateResolution() {
+      const density = window.devicePixelRatio || 1
+      const pinch = visual?.scale || 1
+      const pixelBudget = tier === PERFORMANCE_TIERS.HIGH ? 10000000 : 5000000
+      const area = Math.max(1, viewport.clientWidth * viewport.clientHeight)
+      setDpr(Math.min(Math.max(1, density * pinch), Math.sqrt(pixelBudget / area)))
+      resolutionQuery?.removeEventListener('change', updateResolution)
+      resolutionQuery = window.matchMedia('(resolution: ' + density + 'dppx)')
+      resolutionQuery.addEventListener('change', updateResolution)
+    }
+    const observer = new ResizeObserver(updateResolution)
+    observer.observe(viewport)
+    visual?.addEventListener('resize', updateResolution)
+    updateResolution()
+    return () => {
+      observer.disconnect()
+      visual?.removeEventListener('resize', updateResolution)
+      resolutionQuery?.removeEventListener('change', updateResolution)
+    }
+  }, [tier])
 
   // CSS tier — render flat 2D fallback, no Canvas at all
   if (tier === PERFORMANCE_TIERS.CSS) {
@@ -160,13 +258,14 @@ export default function KeyboardScene({
           ...style
         }}
       >
-        <KeyboardFallback pressedKeys={liveKeys} />
+        <KeyboardFallback onPress={onPress} pressedKeys={liveKeys} />
       </div>
     )
   }
 
   return (
     <div
+      ref={viewportRef}
       className={className}
       style={{
         width:      '100%',
@@ -178,10 +277,10 @@ export default function KeyboardScene({
         ...style
       }}
     >
-      <Canvas
+      <Canvas frameloop={paused ? 'never' : 'always'} resize={{offsetSize:true}}
         dpr={dpr}
         camera={{
-          position: bootMode ? [-2, 7, 9] : cameraPosition,
+          position: cameraPosition,
           fov:      55,
           near:     0.1,
           far:      100
@@ -195,12 +294,11 @@ export default function KeyboardScene({
         style={{ background: 'transparent' }}
       >
         <Suspense fallback={null}>
+          <FrameReady onReady={onFrameReady}/>
           <SceneLights tier={tier} ambientLightRef={ambientLightRef} />
-          {tier === PERFORMANCE_TIERS.HIGH && (
-            <Environment preset="city" />
-          )}
+
           {/* Camera snaps to its final display position on mount (skipped during boot) */}
-          <CameraController cameraPosition={cameraPosition} bootMode={bootMode} />
+          <CameraController homeView={homeView} cameraPosition={cameraPosition} bootMode={bootMode} showcaseGlide={showcaseGlide} />
           {/* Data stream environment — renders behind keyboard */}
           {showEnvironment && (
             <DataStreamEnvironment
@@ -208,11 +306,15 @@ export default function KeyboardScene({
               opacityRef={streamOpacityRef}
             />
           )}
-          <KeyboardModel
+          {bootMode && <mesh rotation-x={-Math.PI/2} position={[0,-.24,3]} receiveShadow>
+            <planeGeometry args={[100,100]}/>
+            <shadowMaterial opacity={.19}/>
+          </mesh>}
+          <KeyboardModel bootMode={bootMode}
             pressedKeys={liveKeys}
             accentColor={accentColor}
             underglowColor={underglowColor}
-            glowMap={glowMap}
+            onPress={onPress}
             idleMotion={idleMotion}
             modelRef={handleModelRef}
             onRefsReady={handleRefsReady}
@@ -231,7 +333,7 @@ export default function KeyboardScene({
             <OrbitControls
               target={[0, 0.25, 3]}
               minDistance={5}
-              maxDistance={18}
+              maxDistance={36}
               minPolarAngle={0.2}
               maxPolarAngle={1.3}
               enablePan={false}

@@ -1,26 +1,28 @@
 import { useRef, useMemo, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox } from '@react-three/drei'
+import KeyboardLayers from './KeyboardLayers'
 import KeyMesh from './KeyMesh'
 import {
   KEY_POSITIONS,
   KEY_ROWS,
   KEYBOARD_WIDTH,
   KEYBOARD_DEPTH,
-  BASE_HEIGHT,
+
 } from './keyboardLayout'
 
 export default function KeyboardModel({
   pressedKeys      = new Set(),
   accentColor      = '#7C6EF7',
   underglowColor   = '#00D4FF',
-  glowMap          = {},
+  onPress,
+  bootMode,
   idleMotion       = true,
   // Boot sequence integration
   modelRef         = null,    // receives { groupRef, underglowLightRef, underglowMeshRef }
   registerKeyRef   = null,    // (keyId, refs) => void — called per KeyMesh on mount
   onRefsReady      = null,    // (keyMeshRefs: Map) => void — fires when all keys mounted
 }) {
+  const layers = useRef({})
   const groupRef          = useRef()
   const underglowLightRef = useRef()
   const underglowMeshRef  = useRef()
@@ -52,7 +54,7 @@ export default function KeyboardModel({
   // Expose refs to parent (boot sequence) via modelRef callback
   useEffect(() => {
     if (typeof modelRef === 'function') {
-      modelRef({ groupRef, underglowLightRef, underglowMeshRef })
+      modelRef({ layers, groupRef, underglowLightRef, underglowMeshRef })
     }
   }, [modelRef])
 
@@ -77,32 +79,18 @@ export default function KeyboardModel({
   })
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={!bootMode}>
 
-      {/* === Base plate === */}
-      <RoundedBox
-        args={[KEYBOARD_WIDTH, BASE_HEIGHT, KEYBOARD_DEPTH]}
-        radius={0.12}
-        smoothness={6}
-        position={[0, BASE_HEIGHT / 2, KEYBOARD_DEPTH / 2]}
-      >
-        <meshStandardMaterial
-          color="#0c0e18"
-          roughness={0.15}
-          metalness={0.95}
-          envMapIntensity={1.5}
-        />
-      </RoundedBox>
-
+      <KeyboardLayers layers={layers} bootMode={bootMode}/>
       {/* === Underglow strip — thin emissive plane at the base === */}
-      <mesh ref={underglowMeshRef} position={[0, 0.02, KEYBOARD_DEPTH / 2]}>
-        <boxGeometry args={[KEYBOARD_WIDTH - 0.4, 0.01, KEYBOARD_DEPTH - 0.4]} />
+      <mesh ref={underglowMeshRef} position={[0, -.015, KEYBOARD_DEPTH / 2]}>
+        <boxGeometry args={[KEYBOARD_WIDTH - .15, .055, KEYBOARD_DEPTH - .15]} />
         <meshStandardMaterial
           color={underglowColor}
           emissive={underglowColor}
           emissiveIntensity={0.25}
           transparent
-          opacity={0.3}
+          opacity={.85}
         />
       </mesh>
 
@@ -125,6 +113,7 @@ export default function KeyboardModel({
           <KeyMesh
             key={key.id}
             keyId={key.id}
+            onPress={onPress}
             position={pos}
             width={pos.width}
             height={pos.height}

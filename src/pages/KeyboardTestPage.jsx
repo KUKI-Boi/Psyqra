@@ -1,242 +1,84 @@
-import { useState, useRef, useEffect } from 'react'
-import KeyboardScene from '../three/KeyboardScene'
+import TypingBorder from '../components/TypingBorder'
+import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import KeyboardScene from '../three/LazyKeyboard'
 import usePerformanceTier from '../three/usePerformanceTier'
 import useKeyboard from '../hooks/useKeyboard'
-import { PERFORMANCE_TIERS } from '../lib/constants'
-import Button from '../components/Button'
+import { KEY_POSITIONS } from '../three/keyboardLayout'
+import './keyboard.css'
+
+const camera = [0,15,15]
+const plain = "`1234567890-=[]\\;',./"
+const shifted = '~!@#$%^&*()_+{}|:"<>?'
 
 export default function KeyboardTestPage() {
-  const { tier, isDetecting, setManualTier, resetTier } = usePerformanceTier()
-  const [showControls, setShowControls] = useState(true)
-  const [idleMotion,   setIdleMotion]   = useState(true)
+  const {tier,isDetecting,setManualTier,resetTier} = usePerformanceTier()
+  const {pressedKeysRef,active,press} = useKeyboard()
+  const field = useRef()
+  const [orbit,setOrbit] = useState(false)
+  const [idle,setIdle] = useState(false)
+  const [caps,setCaps] = useState(false)
+  const [shift,setShift] = useState(false)
+  const [count,setCount] = useState(0)
 
-  // ── FPS counter via rAF — runs outside Canvas, works for all tiers ──
-  const fpsRef       = useRef(0)
-  const [fpsDisplay, setFpsDisplay] = useState(0)
-  const isCSSMode    = tier === PERFORMANCE_TIERS.CSS || tier === null
-
-  useEffect(() => {
-    if (isCSSMode) { setFpsDisplay(0); return }
-    let frameCount = 0
-    let lastTime   = performance.now()
-    let animId
-
-    const tick = () => {
-      frameCount++
-      const now   = performance.now()
-      const delta = now - lastTime
-      if (delta >= 600) {
-        fpsRef.current = Math.round((frameCount / delta) * 1000)
-        setFpsDisplay(fpsRef.current)
-        frameCount = 0
-        lastTime   = now
+  function type(code,id) {
+    press(code,id)
+    const input = field.current
+    input.focus({preventScroll:true})
+    if (code==='CapsLock') return setCaps(!caps)
+    if (code.startsWith('Shift')) return setShift(!shift)
+    let start = input.selectionStart, end = input.selectionEnd
+    let value = KEY_POSITIONS[code].label
+    const upper = shift || active.includes('ShiftLeft') || active.includes('ShiftRight')
+    if (code==='Backspace' || code==='Delete') {
+      if(start===end) {
+        if(code==='Backspace') start=Math.max(0,start-1)
+        else end=Math.min(input.value.length,end+1)
       }
-      animId = requestAnimationFrame(tick)
-    }
-    animId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(animId)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier])     // restart whenever tier changes
-
-  // ── Centralised keyboard hook ──────────────────────────────────────────
-  const { pressedKeysRef, pressedKeysDisplay } = useKeyboard()
-
-  // ── Loading screen ──────────────────────────────────────────────────────
-  if (isDetecting) {
-    return (
-      <div style={{
-        minHeight:   '100vh',
-        background:  'var(--color-void)',
-        display:     'flex',
-        alignItems:  'center',
-        justifyContent: 'center',
-        fontFamily:  'var(--font-mono)',
-        fontSize:    '11px',
-        color:       'var(--color-text-muted)',
-        letterSpacing: '0.2em'
-      }}>
-        DETECTING PERFORMANCE TIER...
-      </div>
-    )
+      value=''
+    } else if(code==='Enter') value='\n'
+    else if(code==='Space') value=' '
+    else if(code==='Tab') value='\t'
+    else if(code.startsWith('Key')) value=upper!==caps ? value : value.toLowerCase()
+    else if(plain.includes(value) && value) value=upper ? shifted[plain.indexOf(value)] : value
+    else return
+    setShift(false)
+    input.setRangeText(value,start,end,'end')
+    setCount(input.value.length)
+    if(input.selectionEnd===input.value.length) input.scrollTop=input.scrollHeight
   }
 
-  const tierColor = {
-    [PERFORMANCE_TIERS.HIGH]: '#7C6EF7',
-    [PERFORMANCE_TIERS.LOW]:  '#A78BFA',
-    [PERFORMANCE_TIERS.CSS]:  '#4A5068',
-  }
-
-  return (
-    <div style={{
-      minHeight:     '100vh',
-      background:    'var(--color-void)',
-      fontFamily:    'var(--font-sans)',
-      display:       'flex',
-      flexDirection: 'column'
-    }}>
-
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div style={{
-        padding:       'var(--space-4) var(--space-6)',
-        borderBottom:  '1px solid var(--color-border)',
-        display:       'flex',
-        alignItems:    'center',
-        justifyContent: 'space-between',
-        flexShrink:    0
+  return <main className="lab">
+    <header>
+      <Link to="/"><svg width="34" height="28" viewBox="0 0 34 28" fill="currentColor" aria-hidden="true"><path d="M7 3h26l-3 6H4zm-4 9h10L7 25H0zm14 0h12l-3 6H14zm-4 9h11l-2 4H11z"/></svg>TypeBattle</Link>
+      <span>Keyboard lab</span>
+      <select aria-label="Rendering quality" value={tier||''} onChange={e=>{
+        if(e.target.value==='auto') return resetTier()
+        setOrbit(false)
+        setManualTier(e.target.value)
+        field.current.focus()
       }}>
-        <p style={{
-          fontFamily:    'var(--font-mono)',
-          fontSize:      '11px',
-          color:         'var(--color-text-muted)',
-          letterSpacing: '0.15em'
-        }}>
-          TYPEBATTLE — KEYBOARD SYSTEM · PHASE 2 COMPLETE
-        </p>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-          {/* Live tier badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <div style={{
-              width:        6,
-              height:       6,
-              borderRadius: '50%',
-              background:   tierColor[tier]
-            }} />
-            <span style={{
-              fontFamily:    'var(--font-mono)',
-              fontSize:      '11px',
-              color:         'var(--color-text-muted)',
-              letterSpacing: '0.1em'
-            }}>
-              {tier?.toUpperCase()} TIER
-            </span>
-          </div>
-
-          {/* Manual tier switcher */}
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            {Object.values(PERFORMANCE_TIERS).map(t => (
-              <Button
-                key={t}
-                variant={tier === t ? 'primary' : 'secondary'}
-                size="sm"
-                onClick={() => {
-                  setManualTier(t)
-                  // Stop FPS tick when switching to CSS (no Canvas)
-                  if (t === PERFORMANCE_TIERS.CSS) stopFpsTick()
-                }}
-              >
-                {t.toUpperCase()}
-              </Button>
-            ))}
-            <Button variant="ghost" size="sm" onClick={resetTier}>
-              AUTO
-            </Button>
-          </div>
-
-          {/* Camera toggle — hidden in CSS mode */}
-          {!isCSSMode && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowControls(v => !v)}
-            >
-              {showControls ? 'Lock Camera' : 'Free Camera'}
-            </Button>
-          )}
-
-          {/* Idle motion toggle — hidden in CSS mode */}
-          {!isCSSMode && (
-            <Button
-              variant={idleMotion ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setIdleMotion(v => !v)}
-            >
-              {idleMotion ? 'Idle ON' : 'Idle OFF'}
-            </Button>
-          )}
-        </div>
+        <option value="auto">Auto detect</option><option value="high">3D · High</option><option value="low">3D · Low</option><option value="css">2D · Flat</option>
+      </select>
+    </header>
+    <section className="stage">
+      {isDetecting ? 'Loading keyboard…' : <KeyboardScene key={String(orbit)} tier={tier} pressedKeysRef={pressedKeysRef}
+        onPress={orbit ? undefined : type} showEnvironment={false} cameraPosition={camera} showControls={orbit} idleMotion={idle}/>}
+    </section>
+    <footer>
+      <div className="tools">
+        <strong>{[caps && 'Caps',shift && 'Shift',...active].filter(Boolean).join(' + ') || 'Ready'}</strong>
+        {tier!=='css' && <>
+          <button aria-pressed={idle} onClick={()=>{setIdle(!idle);field.current.focus()}}>Idle motion</button>
+          <button aria-pressed={orbit} onClick={()=>{setOrbit(!orbit);field.current.focus()}}>{orbit?'Reset view':'Free camera'}</button>
+        </>}
       </div>
-
-      {/* ── Status row ─────────────────────────────────────────────────── */}
-      <div style={{
-        padding:       '6px var(--space-6)',
-        borderBottom:  '1px solid rgba(28,32,48,0.6)',
-        display:       'flex',
-        gap:           'var(--space-6)',
-        flexShrink:    0
-      }}>
-        {[
-          { label: 'FPS',   value: isCSSMode ? 'N/A' : `${fpsDisplay}` },
-          { label: 'KEYS',  value: pressedKeysRef.current.size },
-          { label: 'TIER',  value: tier?.toUpperCase() },
-          { label: 'IDLE',  value: isCSSMode ? 'N/A' : (idleMotion ? 'ON' : 'OFF') },
-        ].map(({ label, value }) => (
-          <div key={label} style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
-            <span style={{
-              fontFamily:    'var(--font-mono)',
-              fontSize:      '9px',
-              color:         'var(--color-text-muted)',
-              letterSpacing: '0.15em',
-              opacity:       0.6
-            }}>
-              {label}
-            </span>
-            <span style={{
-              fontFamily:    'var(--font-mono)',
-              fontSize:      '11px',
-              color:         'var(--color-text-muted)',
-              letterSpacing: '0.08em'
-            }}>
-              {value}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* ── 3D Scene / CSS Fallback ─────────────────────────────────────── */}
-      <div style={{
-        flex:     1,
-        position: 'relative',
-        minHeight: 0,
-        display:            isCSSMode ? 'flex'    : 'block',
-        alignItems:         isCSSMode ? 'center'  : undefined,
-        justifyContent:     isCSSMode ? 'center'  : undefined,
-      }}>
-        <KeyboardScene
-          tier={tier}
-          pressedKeysRef={pressedKeysRef}
-          showControls={showControls}
-          idleMotion={idleMotion}
-          style={{ height: '100%' }}
-        />
-      </div>
-
-      {/* ── Footer ─────────────────────────────────────────────────────── */}
-      <div style={{
-        padding:       'var(--space-3) var(--space-6)',
-        borderTop:     '1px solid var(--color-border)',
-        display:       'flex',
-        alignItems:    'center',
-        justifyContent: 'space-between',
-        flexShrink:    0
-      }}>
-        <p style={{
-          fontFamily:    'var(--font-mono)',
-          fontSize:      '11px',
-          color:         'var(--color-text-muted)',
-          letterSpacing: '0.1em'
-        }}>
-          PRESS ANY KEY TO SEE IT LIGHT UP ON THE KEYBOARD
-        </p>
-        <p style={{
-          fontFamily:    'var(--font-mono)',
-          fontSize:      '11px',
-          color:         'var(--color-accent)',
-          letterSpacing: '0.1em'
-        }}>
-          {pressedKeysDisplay}
-        </p>
-      </div>
-    </div>
-  )
+      <TypingBorder radius={16} active={tier!==null && tier!=='css'}><div className="pad">
+        <textarea autoFocus spellCheck={false} ref={field} aria-label="Typing area" placeholder={orbit ? "Drag to rotate, scroll to zoom. Reset view to click keys." : "Type on your keyboard or click the keys above…"}
+          onChange={e=>setCount(e.target.value.length)}/>
+        <small>{count} chars</small>
+        <button onClick={()=>{field.current.value='';setCount(0);field.current.focus()}}>Clear</button>
+      </div></TypingBorder>
+    </footer>
+  </main>
 }

@@ -1,34 +1,40 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { subscribeToAuthState } from '../lib/authService'
-import { getUser } from '../lib/firestoreService'
-
-const AuthContext = createContext(null)
+import { doc, onSnapshot } from 'firebase/firestore'
+import { db } from '../lib/firebase'
+import { useMatchHistory } from '../lib/useMatchHistory'
+import { RANKS } from '../lib/constants'
+import { AuthContext } from './useAuth'
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [userData, setUserData] = useState(null)
+  const [rating, setRating] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuthState(async (firebaseUser) => {
+    let unsubscribeProfile
+    let unsubscribeRating
+    const unsubscribe = subscribeToAuthState(firebaseUser => {
+      unsubscribeProfile?.()
+      unsubscribeRating?.()
+      setRating(null)
       setUser(firebaseUser)
-      if (firebaseUser) {
-        // Wait briefly for Firestore doc to finish writing
-        // before attempting to read it
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        const data = await getUser(firebaseUser.uid)
-        setUserData(data)
-      } else {
-        setUserData(null)
-      }
+      setUserData(null)
       setLoading(false)
+      if (firebaseUser) unsubscribeProfile = onSnapshot(doc(db, 'users', firebaseUser.uid),
+        snapshot => setUserData(snapshot.data() ?? null), () => setUserData(null))
+      if (firebaseUser) unsubscribeRating = onSnapshot(doc(db, 'rankings', firebaseUser.uid),
+        snapshot => setRating(snapshot.data() ?? null), () => setRating(null))
     })
-    return () => unsubscribe()
+    return () => { unsubscribe(); unsubscribeProfile?.(); unsubscribeRating?.() }
   }, [])
 
+  const progress = useMatchHistory(user?.uid ?? null)
   const value = {
+    ...progress,
     user,
-    userData,
+    userData:rating ? {...userData,rank:{...RANKS.find(item=>item.name===rating.rank),elo:rating.elo}} : userData,
     setUserData,
     loading,
     isLoggedIn: !!user
@@ -40,13 +46,3 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   )
 }
-
-export const useAuth = () => {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return context
-}
-
-export default AuthContext

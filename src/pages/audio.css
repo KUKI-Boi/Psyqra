@@ -1,0 +1,19 @@
+.audio-arena section{max-width:760px}
+.audio-progress{display:flex;justify-content:space-between;gap:12px;color:#c4bade;font:13px var(--font-mono)}
+.audio-arena progress{height:6px;margin:10px 0 16px}
+.audio-prompt{min-height:214px;display:grid;place-content:center;justify-items:center;gap:12px;position:relative;padding:24px 12px 38px;text-align:center;color:#e2d9f9;background:radial-gradient(ellipse at 50% 0%,#352654,#171422 78%);border:1px solid #4a3b66;border-radius:16px}
+.audio-bars{display:flex;align-items:center;gap:5px;height:34px;color:#b49aff}
+.audio-bars i{width:4px;height:60%;border-radius:9px;background:currentColor}
+.audio-bars i:nth-child(2),.audio-bars i:nth-child(4){height:83%}
+.audio-bars i:nth-child(3){height:100%}
+.audio-bars[data-playing="true"] i{animation:audio-level .75s ease-in-out infinite alternate}
+.audio-bars[data-playing="true"] i:nth-child(2n){animation-delay:-.3s}
+.audio-bars[data-playing="true"] i:nth-child(3n){animation-delay:-.5s}
+@keyframes audio-level{from{transform:scaleY(.38)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.audio-bars[data-playing="true"] i{animation:none}}
+.audio-masked{font:600 clamp(17px,4.2vw,30px) var(--font-mono);letter-spacing:.08em;overflow-wrap:anywhere;color:#f5eeff}
+.audio-untyped{color:#9d85c1}
+.audio-wrong,.audio-prompt small{color:#ffc7d4}
+.audio-prompt small{position:absolute;bottom:10px}
+.audio-input-label{margin-top:18px}
+.audio-actions{display:flex;flex-wrap:wrap}

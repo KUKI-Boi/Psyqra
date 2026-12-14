@@ -1,0 +1,19 @@
+.coach section,.coach header{max-width:850px}
+.coach h2{font-size:clamp(21px,3.4vw,29px);line-height:1.23;font-weight:650}
+.coach-back{display:inline-block;margin-bottom:12px;color:#c3b1ff}
+.coach-scope{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.coach .coach-scope p{margin:0}
+.coach .coach-scope select{margin:4px 0 0}
+.coach-plan,.coach-patterns,.coach-ai{border:1px solid #403650;border-radius:16px;padding:clamp(16px,3.5vw,27px);margin:16px 0;background:#151321}
+.coach-plan{background:radial-gradient(ellipse at 95% 5%,#3a295e,transparent 75%),#1a1627}
+.coach-plan small{font:13px var(--font-mono);color:#cbbaff;margin-bottom:8px}
+.coach .coach-plan p,.coach .coach-ai p{margin:12px 0}
+.coach-patterns ul{display:flex;flex-wrap:wrap;gap:12px 22px;margin:14px 0 0;padding:0;list-style:none;color:#ddd1f2}
+.coach-patterns li{display:flex;align-items:center;gap:8px}
+.coach-patterns kbd{min-width:32px;display:inline-block;padding:4px 7px;border-radius:6px;text-align:center;background:#39304e;border:1px solid #5f4d77;color:#f8f2ff}
+.coach-ai small{margin:7px 0 5px}
+.coach-ai progress{max-width:360px}
+@media(max-width:480px){.coach-scope{align-items:flex-start;flex-direction:column}}
+.practice-drill{font:13px var(--font-mono);color:#c6afff}
+.arena .practice-exit{display:inline-block;margin:12px 0;color:#c6b4ff}
+.arena .coach-result-link{display:inline-block;margin:12px 0;color:#c6b4ff}

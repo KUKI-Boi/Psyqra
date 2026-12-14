@@ -1,0 +1,158 @@
+:is(.arena, .lab) {
+  --motif-x: 79%;
+  --motif-y: clamp(310px, 57svh, 660px);
+  --motif-ink: #a889e84c;
+  --motif-glow: #291d40;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 38% 58% at var(--motif-x) var(--motif-y), var(--motif-glow), transparent),
+    radial-gradient(ellipse at 50% 0%, #1a1627, transparent 60%),
+    #0b0b12;
+}
+
+:is(.arena, .lab)::before,
+:is(.arena, .lab)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+:is(.arena, .lab)::before {
+  inset: 0;
+  background: radial-gradient(circle, #c3aaf534 1px, transparent 1.5px) center / 25px 25px;
+  mask-image: radial-gradient(ellipse 43% 52% at var(--motif-x) var(--motif-y), #000, transparent);
+}
+
+:is(.arena, .lab)::after {
+  top: var(--motif-y);
+  left: var(--motif-x);
+  width: clamp(390px, 52vw, 900px);
+  aspect-ratio: 1.25;
+  translate: -50% -50%;
+  opacity: .76;
+}
+
+/* A slanted grid echoes the rows of a keyboard. */
+:is(.practice-arena, .lab)::after {
+  background:
+    repeating-linear-gradient(90deg, var(--motif-ink) 0 1px, transparent 1px 64px) left 32px center,
+    repeating-linear-gradient(0deg, var(--motif-ink) 0 1px, transparent 1px 39px);
+  mask-image: radial-gradient(ellipse 50% 45%, #000, transparent);
+  transform: perspective(580px) rotateX(31deg) skewX(-17deg) rotate(-8deg);
+}
+.lab {
+  --motif-x: 65%;
+  --motif-y: 48%;
+  --motif-glow: #211d38;
+}
+
+.battle-arena::after {
+  background:
+    linear-gradient(156deg, transparent 41%, var(--motif-ink) 41.2% 41.5%, #7d52c322 41.7% 46%, transparent 46.2%),
+    linear-gradient(156deg, transparent 51%, #9e6bdd35 51.2% 56%, var(--motif-ink) 56.2% 56.5%, transparent 56.7%),
+    repeating-linear-gradient(156deg, transparent 0 43px, #9979ca21 43px 44px);
+  mask-image: radial-gradient(ellipse 58% 45%, #000 22%, transparent);
+}
+
+.reflex-arena::after {
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle closest-side, #b695f5b3 0 3px, transparent 4px),
+    repeating-radial-gradient(circle closest-side, transparent 0 calc(20% - 1px), var(--motif-ink) 20%, transparent calc(20% + 1px)),
+    linear-gradient(90deg, transparent calc(50% - .5px), var(--motif-ink) 50%, transparent calc(50% + .5px)),
+    linear-gradient(transparent calc(50% - .5px), var(--motif-ink) 50%, transparent calc(50% + .5px));
+  mask-image: radial-gradient(circle closest-side, #000 28%, #000b 76%, transparent);
+}
+
+.audio-arena::after {
+  width: clamp(420px, 57vw, 940px);
+  aspect-ratio: 2.25;
+  background:
+    linear-gradient(90deg, transparent, #ba94faad 42%, #ae7bec95 68%, transparent),
+    var(--motif-ink);
+  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 13px);
+  clip-path: polygon(0 50%, 10% 46%, 17% 37%, 23% 45%, 30% 26%, 38% 35%, 45% 8%, 52% 28%, 57% 19%, 64% 39%, 70% 31%, 76% 45%, 84% 37%, 93% 47%, 100% 50%, 93% 53%, 84% 63%, 76% 55%, 70% 69%, 64% 61%, 57% 81%, 52% 72%, 45% 92%, 38% 65%, 30% 74%, 23% 55%, 17% 63%, 10% 54%);
+  opacity: .43;
+}
+
+.results::after {
+  background: linear-gradient(0deg, transparent 10%, #9865de48 63%, #c3a6f26b);
+  mask-image: repeating-linear-gradient(90deg, #000 0 10.5%, transparent 10.5% 13%);
+  clip-path: polygon(4% 85%, 4% 67%, 13% 67%, 13% 51%, 26% 51%, 26% 58%, 39% 58%, 39% 39%, 52% 39%, 52% 45%, 65% 45%, 65% 28%, 78% 28%, 78% 18%, 91% 18%, 91% 85%);
+}
+
+.profile::after {
+  background: linear-gradient(105deg, #8e62d030, #cfaaff78 78%, transparent);
+  clip-path: polygon(0 76%, 17% 60%, 30% 66%, 48% 43%, 64% 49%, 85% 20%, 100% 12%, 100% 13%, 85% 21%, 64% 51%, 48% 45%, 30% 68%, 17% 62%, 0 77%);
+}
+
+.coach::after {
+  background:
+    radial-gradient(circle at 28% 34%, #c09cf486 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 59%, #c09cf486 0 5px, transparent 6px),
+    radial-gradient(circle at 72% 34%, #c09cf486 0 4px, transparent 5px),
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--motif-ink) 50%, transparent calc(50% + 1px)) 36% 45.3% / 22% 25% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 1px), var(--motif-ink) 50%, transparent calc(50% + 1px)) 64% 45.3% / 22% 25% no-repeat,
+    radial-gradient(ellipse at 50% 50%, #3a285bb0, transparent 64%);
+}
+
+.arena:has(:is(.reflex-display, .audio-prompt, textarea:focus))::after {opacity: .32}
+
+.launch.ready .home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 2% 42% 0 0;
+  pointer-events: none;
+  background: radial-gradient(circle, #c3aaf527 1px, transparent 1.5px) left top / 25px 25px;
+  mask-image: radial-gradient(ellipse at 24% 71%, #000 15%, transparent 67%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.arena, .lab)::after {
+    animation: motif-drift 13s ease-in-out infinite alternate;
+  }
+
+  :is(.reflex-arena, .audio-arena)::after {
+    animation: motif-expand 8s ease-in-out infinite alternate;
+  }
+
+  .launch.ready .home-hero::before {
+    animation: home-dots-drift 18s ease-in-out infinite alternate;
+  }
+
+  .arena:has(:is(.reflex-display, .audio-prompt, .entry-border input, textarea:focus))::after,
+  :is(.pixel-page.parked, .pixel-page.outgoing) :is(.arena, .lab)::after,
+  :is(.pixel-page.parked, .pixel-page.outgoing) .launch.ready .home-hero::before {
+    animation-play-state: paused;
+  }
+
+  @keyframes motif-drift {
+    from {translate: calc(-50% - 13px) calc(-50% + 8px)}
+    to {translate: calc(-50% + 23px) calc(-50% - 15px)}
+  }
+
+  @keyframes motif-expand {
+    from {scale: .97}
+    to {scale: 1.05}
+  }
+
+  @keyframes home-dots-drift {
+    from {translate: -7px 4px}
+    to {translate: 11px -7px}
+  }
+}
+
+@media (max-width: 700px) {
+  :is(.arena, .lab) {--motif-x: 89%; --motif-y: 340px}
+  .lab {--motif-x: 71%; --motif-y: 40%}
+  :is(.arena, .lab)::after {opacity: .54}
+}
+
+@media (forced-colors: active) {
+  :is(.arena, .lab)::before,
+  :is(.arena, .lab)::after,
+  .launch.ready .home-hero::before {display: none}
+}

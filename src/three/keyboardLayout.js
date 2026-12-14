@@ -87,11 +87,12 @@ export const KEY_ROWS = [
   // Row 5 — Bottom row
   [
     { id: 'ControlLeft', label: 'CTRL', width: 1.25 },
-    { id: 'AltLeft', label: 'ALT', width: 1.25 },
     { id: 'MetaLeft', label: '⌘', width: 1.25 },
+    { id: 'AltLeft', label: 'ALT', width: 1.25 },
     { id: 'Space', label: '', width: 6.25 },
-    { id: 'MetaRight', label: '⌘', width: 1.25 },
     { id: 'AltRight', label: 'ALT', width: 1.25 },
+    { id: 'MetaRight', label: '⌘', width: 1.25 },
+    { id: 'ContextMenu', label: 'MENU', width: 1.25 },
     { id: 'ControlRight', label: 'CTRL', width: 1.25 },
   ],
 ]
@@ -99,10 +100,10 @@ export const KEY_ROWS = [
 // Unit size in 3D world units
 export const KEY_UNIT = 0.85
 export const KEY_GAP = 0.08
-export const KEY_HEIGHT = 0.32
-export const KEY_TRAVEL = 0.12
-export const BASE_HEIGHT = 0.18
-export const BASE_PADDING = 0.4
+export const KEY_HEIGHT = 0.39
+export const KEY_TRAVEL = 0.17
+export const BASE_HEIGHT = 0.38
+export const BASE_PADDING = 0.32
 
 // Calculate total keyboard width
 export const KEYBOARD_WIDTH = 15 * KEY_UNIT + 14 * KEY_GAP + BASE_PADDING * 2
@@ -117,11 +118,12 @@ export function calculateKeyPositions() {
     const zOffset = (rowIndex * (KEY_UNIT + KEY_GAP))
 
     row.forEach((key) => {
+      if (!rowIndex && ['F1','F5','F9','Delete'].includes(key.id)) xOffset += (KEY_UNIT+KEY_GAP)/4
       const keyWidth = key.width * KEY_UNIT + (key.width - 1) * KEY_GAP
       positions[key.id] = {
         x: xOffset + keyWidth / 2 - KEYBOARD_WIDTH / 2 + BASE_PADDING,
-        y: KEY_HEIGHT / 2 + BASE_HEIGHT,
-        z: zOffset + KEY_UNIT / 2 + BASE_PADDING / 2,
+        y: KEY_HEIGHT / 2 + BASE_HEIGHT + .14,
+        z: zOffset + KEY_UNIT / 2 + BASE_PADDING,
         width: keyWidth,
         height: KEY_HEIGHT,
         depth: KEY_UNIT,

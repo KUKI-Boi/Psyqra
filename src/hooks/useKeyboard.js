@@ -1,67 +1,58 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 
-/**
- * useKeyboard — centralised keyboard input for the TypeBattle platform.
- *
- * Returns:
- *   pressedKeysRef      — React ref wrapping a Set<string> of key codes.
- *                         Mutated directly — no re-render on change.
- *                         Pass .current into KeyboardScene for 3D use.
- *   pressedKeysDisplay  — string state for UI labels, e.g. "ACTIVE: KeyA + Space"
- *   isEnabled           — current enabled state (mirrors the `enabled` prop)
- *
- * Props:
- *   enabled    (bool)     — pause detection when false (default true)
- *   onKeyDown  (fn)       — optional callback(e, pressedSet)
- *   onKeyUp    (fn)       — optional callback(e, pressedSet)
- */
-export default function useKeyboard({
-  enabled = true,
-  onKeyDown = null,
-  onKeyUp = null,
-} = {}) {
+export default function useKeyboard({enabled=true}={}) {
   const pressedKeysRef = useRef(new Set())
-  const [pressedKeysDisplay, setPressedKeysDisplay] = useState('NO KEYS PRESSED')
-  const enabledRef = useRef(enabled)
-
-  // Keep the ref in sync with the prop without triggering re-renders
-  useEffect(() => { enabledRef.current = enabled }, [enabled])
-
-  const updateDisplay = useCallback(() => {
+  const sources = useRef(new Map())
+  const releases = useRef(new Map())
+  const [active,setActive] = useState([])
+  const change = useCallback((source,code)=>{
+    const held = sources.current
+    if (code) held.set(source,code)
+    else if (!held.delete(source)) return
     const keys = pressedKeysRef.current
-    setPressedKeysDisplay(
-      keys.size > 0
-        ? `ACTIVE: ${[...keys].join(' + ')}`
-        : 'NO KEYS PRESSED'
-    )
-  }, [])
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (!enabledRef.current) return
-      e.preventDefault()
-      pressedKeysRef.current.add(e.code)
-      updateDisplay()
-      onKeyDown?.(e, pressedKeysRef.current)
+    const current = new Set(held.values())
+    if (code) {
+      clearTimeout(releases.current.get(code))
+      releases.current.delete(code)
+      keys.add(code)
     }
-
-    const handleKeyUp = (e) => {
-      if (!enabledRef.current) return
-      pressedKeysRef.current.delete(e.code)
-      updateDisplay()
-      onKeyUp?.(e, pressedKeysRef.current)
+    // Keep very quick taps visible through at least one render frame.
+    for (const key of keys) {
+      if (!current.has(key) && !releases.current.has(key)) {
+        releases.current.set(key,setTimeout(()=>{
+          keys.delete(key)
+          releases.current.delete(key)
+        },75))
+      }
     }
-
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
-      // Clear the set on unmount so stale keys don't linger
+    setActive([...current])
+  },[])
+  useEffect(()=>{
+    if (!enabled) return
+    const heldSources = sources.current
+    const heldKeys = pressedKeysRef.current
+    const timers = releases.current
+    const reset = ()=>{
+      timers.forEach(clearTimeout)
+      timers.clear()
+      sources.current.clear()
       pressedKeysRef.current.clear()
+      setActive([])
     }
-  }, [onKeyDown, onKeyUp, updateDisplay])
-
-  return { pressedKeysRef, pressedKeysDisplay, isEnabled: enabled }
+    const down = e=>{
+      if (!enabled || e.repeat) return
+      change(e.code,e.code)
+    }
+    const up = e=>change(e.code)
+    const release = e=>change(e.pointerId)
+    const events = {keydown:down,keyup:up,pointerup:release,pointercancel:release,blur:reset}
+    for(const [name,fn] of Object.entries(events)) window.addEventListener(name,fn)
+    return ()=>{
+      heldSources.clear()
+      heldKeys.clear()
+      timers.forEach(clearTimeout)
+      for(const [name,fn] of Object.entries(events)) window.removeEventListener(name,fn)
+    }
+  },[enabled,change])
+  return {pressedKeysRef,active,press:(code,id)=>change(id,code)}
 }

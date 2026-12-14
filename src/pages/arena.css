@@ -1,0 +1,22 @@
+.arena{min-height:100svh;color:#eeedf9;padding:0 max(5vw,20px) 5vh}
+.arena header,.arena section{max-width:920px;margin:auto}
+.arena header{display:flex;justify-content:space-between;padding:25px 0;border-bottom:1px solid #333246;color:#b9b5ce}
+.arena section{padding:clamp(30px,8vh,90px) 0}
+.arena h1{font-size:clamp(38px,6vw,72px);letter-spacing:-.05em;line-height:1.12;margin-bottom:24px}
+.arena p{color:#b8b6cc;max-width:70ch;margin:18px 0}
+.arena .options,.arena .metrics,.arena .fighters{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0}
+.arena label,.arena small{display:block;color:#bab7d0}
+.arena select,.arena input,.arena textarea{display:block;background:#171722;border:1px solid #4c475e;border-radius:8px;padding:10px 14px;color:#f2efff;margin:6px 0 14px}
+.arena input,.arena textarea{width:100%}
+.arena button{background:#8875fc;color:#100e22;font-weight:650;border-radius:9px;padding:12px 22px;margin:6px 10px 6px 0;cursor:pointer}
+.arena button:disabled{opacity:.45}
+.arena button.secondary{background:#252335;color:#ccc8e4}
+.arena .arena-action{display:inline-block;background:#8875fc;color:#100e22;font-weight:650;border-radius:9px;padding:12px 22px;margin:6px 10px 6px 0}
+.arena .arena-action:hover{background:#a495ff}
+.arena .metrics>div,.arena .fighters>div{flex:1;min-width:90px;border-top:1px solid #464059;padding-top:12px}
+.arena strong{font:600 26px var(--font-mono)}
+.arena .fighters span{float:right}.arena progress{display:block;width:100%;accent-color:#a08bff;margin:7px 0}
+.arena .target{background:#14141e;border:1px solid #3d394c;border-radius:14px;padding:22px;font:clamp(19px,2.3vw,27px)/1.75 var(--font-mono);overflow-wrap:anywhere;color:#aba8c0;white-space:pre-wrap;height:8.8em;overflow:auto;cursor:text}
+.arena .target span{color:#efecff}.arena mark{color:white;background:#705ac1;border-radius:3px}.arena mark.wrong{background:#ab3a54}
+.arena .entry-border{margin:6px 0 14px}
+.arena .entry-border :is(input,textarea){margin:0}

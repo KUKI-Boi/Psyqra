@@ -22,6 +22,14 @@ export const TEXT_PACKS = [
   { id: 'endurance', label: 'Endurance', audioEnabled: true  },
 ]
 
+export const RESULT_MODES = {
+  practice: { label: 'Practice', path: '/practice', again: 'Practice again' },
+  battle: { label: 'Bot duel', path: '/battle/bot', again: 'Battle the bot' },
+  online: { label: 'Online duel', path: '/matchmaking', again: 'Find a new opponent' },
+  reflex: { label: 'Reflex', path: '/reflex', again: 'Play Reflex again' },
+  audio: { label: 'Audio', path: '/audio', again: 'Play Audio again' },
+}
+
 export const PERFORMANCE_TIERS = {
   HIGH: 'high',
   LOW:  'low',

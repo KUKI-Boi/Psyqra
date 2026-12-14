@@ -5,28 +5,29 @@ const STORAGE_KEY = 'typebattle_performance_tier'
 const FPS_THRESHOLD = 45
 const BENCHMARK_DURATION = 2000
 
+let detectedTierCache = null
+function initialTier(){
+  const stored = localStorage.getItem(STORAGE_KEY)
+  return Object.values(PERFORMANCE_TIERS).includes(stored) ? stored : detectedTierCache
+}
+
 export default function usePerformanceTier() {
-  const [tier, setTier] = useState(null)
-  const [isDetecting, setIsDetecting] = useState(true)
+  const [tier, setTier] = useState(initialTier)
 
   useEffect(() => {
-    // Check for manual override first
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored && Object.values(PERFORMANCE_TIERS).includes(stored)) {
-      setTier(stored)
-      setIsDetecting(false)
-      return
-    }
+    if (tier) return
 
     // Check WebGL support
     const canvas = document.createElement('canvas')
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
+    const gl = canvas.getContext('webgl2')
 
     if (!gl) {
-      setTier(PERFORMANCE_TIERS.CSS)
-      setIsDetecting(false)
-      return
+      detectedTierCache = PERFORMANCE_TIERS.CSS
+      const frame = requestAnimationFrame(()=>setTier(PERFORMANCE_TIERS.CSS))
+      return ()=>cancelAnimationFrame(frame)
     }
+
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
 
     // Run FPS benchmark
     let frameCount = 0
@@ -48,14 +49,15 @@ export default function usePerformanceTier() {
         } else {
           detectedTier = PERFORMANCE_TIERS.CSS
         }
+        detectedTierCache = detectedTier
         setTier(detectedTier)
-        setIsDetecting(false)
+
       }
     }
 
     animId = requestAnimationFrame(countFrames)
     return () => cancelAnimationFrame(animId)
-  }, [])
+  }, [tier])
 
   const setManualTier = (newTier) => {
     localStorage.setItem(STORAGE_KEY, newTier)
@@ -67,5 +69,5 @@ export default function usePerformanceTier() {
     window.location.reload()
   }
 
-  return { tier, isDetecting, setManualTier, resetTier }
+  return { tier, isDetecting: !tier, setManualTier, resetTier }
 }

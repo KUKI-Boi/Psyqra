@@ -12,10 +12,16 @@ dist
 dist-ssr
 *.local
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.firebase/
+*service-account*.json
+*firebase-adminsdk*.json
 
 # Editor directories and files
+.agent/
+.agents/
+__pycache__/
 .vscode/*
 !.vscode/extensions.json
 .idea
