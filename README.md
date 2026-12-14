@@ -1,16 +1,32 @@
-# React + Vite
+# TypeBattle
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+TypeBattle is a competitive typing game with timed practice, bot duels, and live multiplayer. The homepage opens with a 3D mechanical keyboard assembly, then the keyboard reacts to your keystrokes.
 
-Currently, two official plugins are available:
+![TypeBattle's 3D keyboard assembles and settles into the homepage](docs/typebattle-intro.gif)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Play modes
 
-## React Compiler
+- **Practice** — Pick a text pack or bring your own passage. Track speed and accuracy as you type.
+- **Battle** — Race a bot or join live matchmaking. Create a private room to challenge a friend by invite link.
+- **Reflex** — React to key prompts and measure your response time.
+- **Audio** — Listen to a passage and type what you hear.
+- **Results and coaching** — Replay keystrokes, review WPM progression and error heatmaps, and get practice drills based on your results.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Google sign-in enables account history and ranked multiplayer when Firebase is configured. Ranked duels update Elo and the leaderboard through the matchmaking server.
 
-## Expanding the ESLint configuration
+## Run locally
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Install Node.js 22.12+ and run `npm ci`.
+2. Copy `.env.example` to `.env` and fill in your Firebase web app configuration. Enable Google sign-in in that Firebase project if you want to use accounts.
+3. Run `npm run dev` and open the URL Vite prints.
+
+To run the production build with the WebSocket server:
+
+```sh
+npm run build
+npm start
+```
+
+Open [localhost:4173](http://localhost:4173), or the port set by your environment. To try a private duel locally, create a room from Matchmaking and open its invite link in a second browser session.
+
+Run `npm test` for the automated suite. See [Deployment and emulator setup](DEPLOYMENT.md) for the Firebase-backed ranked test, Hosting configuration, and server credentials. Keep service-account credentials on the server and out of Git.
